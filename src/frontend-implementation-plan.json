@@ -1,0 +1,97 @@
+{
+  "kind": "implementation_plan",
+  "version": "1.0",
+  "title": "Canister-backed school-book content hooks + Ask AI stubs (logic-only, no UI changes)",
+  "requirements": [
+    {
+      "id": "REQ-4",
+      "summary": "Add non-UI frontend service/hook layer for canister-backed school-book topics/content retrieval and topic completion.",
+      "acceptanceCriteria": [
+        "Frontend introduces new non-UI modules (service functions and/or React Query hooks) that call the new backend APIs via the existing actor pattern",
+        "No changes are made to styling, Tailwind theme tokens, or shadcn/ui sources; no new UI libraries are introduced",
+        "Existing pages continue to render with the same markup structure; only data sources / handlers are wired to backend"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/features/school-books/canisterContent.ts",
+          "operation": "create",
+          "description": "Create a logic-only service module that wraps the existing actor pattern to call backend capabilities for getLessonTopics(), getTopicContent(), and markTopicCompleted(), plus the admin/content upload capability used by Lesson 8 persistence."
+        },
+        {
+          "path": "frontend/src/features/school-books/useSchoolBookContent.ts",
+          "operation": "create",
+          "description": "Create React Query hooks for school-book content: fetch lesson topics list, fetch a single topic content, and mark topic completed; keep hook API non-visual and compatible with existing pages."
+        },
+        {
+          "path": "frontend/src/hooks/useQueries.ts",
+          "operation": "modify",
+          "description": "Optionally re-export or integrate the new school-book content hooks alongside existing query hooks, without altering UI components or styles."
+        }
+      ]
+    },
+    {
+      "id": "REQ-5",
+      "summary": "Prefer canister-backed lesson topics/content in the topic reader while preserving Lesson 8 PDF upload UX and persisting extracted topics to the canister.",
+      "acceptanceCriteria": [
+        "When navigating to a lesson topic reader route, the app can load topics/content from the canister for that lesson when present",
+        "Lesson 8 PDF upload still works as it does today from the user’s perspective (no UI/layout changes)",
+        "After Lesson 8 PDF extraction completes, the extracted topics are persisted to the canister through the new backend upload API (subject to authorization rules)",
+        "If canister content is missing/unavailable, the existing placeholder content behavior remains functional as a fallback"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/pages/SchoolBookTopicReaderPage.tsx",
+          "operation": "modify",
+          "description": "Update data-loading logic (without changing the rendered layout/markup structure) to prefer canister-backed topics/content when available for the current (bookId, lessonId); preserve existing Lesson 8 PDF upload flow when canister content is absent; wire completion marking to the existing navigation actions using deterministic topic identifiers (e.g., index-based or title-based)."
+        },
+        {
+          "path": "frontend/src/features/school-books/useLesson8PdfTopics.ts",
+          "operation": "modify",
+          "description": "After PDF extraction completes and local caching succeeds, add best-effort persistence of extracted topics to the canister using the existing actor pattern (uploadExtractedTopics). Ensure authorization failures or network errors do not break the existing Lesson 8 user-visible flow (keep current behavior as fallback)."
+        },
+        {
+          "path": "frontend/src/features/school-books/pdf/lesson8Storage.ts",
+          "operation": "modify",
+          "description": "If needed for robustness, adjust local caching helpers to support coexistence of local cached Lesson 8 topics and canister-backed topics (no UI changes; maintain current storage key behavior unless strictly necessary)."
+        }
+      ]
+    },
+    {
+      "id": "REQ-6",
+      "summary": "Implement an Ask AI frontend hook stub that calls backend askAI(contextText) and returns deterministic placeholder output (no new UI).",
+      "acceptanceCriteria": [
+        "Frontend provides a minimal function/hook that invokes askAI(contextText) through the actor",
+        "No new chatbot UI is added; existing chatbot UI (if present elsewhere) can call the stub, otherwise the handler is available for future wiring"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/features/ask-ai/useAskAI.ts",
+          "operation": "create",
+          "description": "Create a minimal non-UI hook (and/or plain function wrapper) that invokes the backend askAI(contextText) capability via the existing actor pattern; expose a deterministic, testable call surface for future wiring."
+        }
+      ]
+    },
+    {
+      "id": "REQ-7",
+      "summary": "Capture selected text in the topic reader content area while preserving normal copy behavior, and make selection available to Ask AI stub handler without adding UI.",
+      "acceptanceCriteria": [
+        "Text selection within the topic content area is detected via event listeners or a hook without altering JSX layout",
+        "Copy shortcuts and the browser’s default copy behavior continue to work normally",
+        "The selected text is captured and can be passed to the Ask AI stub handler programmatically (e.g., stored in state or dispatched to a handler)",
+        "No additional visible UI controls are introduced"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/features/ask-ai/useSelectionCapture.ts",
+          "operation": "create",
+          "description": "Create a logic-only hook that attaches selection listeners (e.g., mouseup/keyup/selectionchange scoped to a provided container ref) and captures the current selected text without preventing default browser copy behavior; expose captured text via state/callback for programmatic Ask AI usage."
+        },
+        {
+          "path": "frontend/src/pages/SchoolBookTopicReaderPage.tsx",
+          "operation": "modify",
+          "description": "Wire the selection-capture hook to the existing topic content area (e.g., by attaching a ref and listeners) without changing layout/structure; make the captured selection available to the Ask AI stub handler programmatically (no new visible UI elements)."
+        }
+      ]
+    }
+  ]
+}

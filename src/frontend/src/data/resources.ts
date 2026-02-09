@@ -1,0 +1,58 @@
+export const resourcesData = [
+  {
+    id: 'res-1',
+    title: 'TNPSC Official Materials',
+    type: 'Official Guide',
+    description: 'Official study materials and syllabus from TNPSC',
+    url: 'https://www.tnpsc.gov.in',
+  },
+  {
+    id: 'res-2',
+    title: 'Tamil Nadu History Guide',
+    type: 'Study Guide',
+    description: 'Comprehensive guide covering ancient to modern Tamil Nadu history',
+    url: undefined,
+  },
+  {
+    id: 'res-3',
+    title: 'Geography Atlas',
+    type: 'Reference Book',
+    description: 'Detailed atlas of Tamil Nadu geography, rivers, and resources',
+    url: undefined,
+  },
+  {
+    id: 'res-4',
+    title: 'Economics Handbook',
+    type: 'Handbook',
+    description: 'Essential economics concepts for TNPSC preparation',
+    url: undefined,
+  },
+  {
+    id: 'res-5',
+    title: 'Indian Polity Notes',
+    type: 'Study Notes',
+    description: 'Concise notes on Indian Constitution and governance',
+    url: undefined,
+  },
+  {
+    id: 'res-6',
+    title: 'Current Affairs Monthly',
+    type: 'Magazine',
+    description: 'Monthly compilation of important current affairs',
+    url: undefined,
+  },
+  {
+    id: 'res-7',
+    title: 'Science and Technology Digest',
+    type: 'Digest',
+    description: 'Latest developments in science and technology',
+    url: undefined,
+  },
+  {
+    id: 'res-8',
+    title: 'Previous Year Question Papers',
+    type: 'Question Bank',
+    description: 'Collection of previous TNPSC exam papers with solutions',
+    url: undefined,
+  },
+];

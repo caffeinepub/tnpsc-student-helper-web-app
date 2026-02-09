@@ -1,0 +1,171 @@
+{
+  "kind": "build_request",
+  "title": "Add canister-backed school-book lesson/topic content storage + Ask AI stubs (no UI changes)",
+  "priority": "normal",
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "text": "Implement Motoko canister storage for school-book lesson content organized by class/standard, subject, lesson, and topic, supporting both text content and storing PDF-derived extracted text topics.",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "recent-1"
+        ],
+        "quotes": [
+          "Goal: Store lesson content (PDF/text) in canister for now",
+          "Structure data as:\n  - class\n  - subject\n  - lesson\n  - topic\n  - content (text/PDF reference)"
+        ]
+      },
+      "acceptanceCriteria": [
+        "backend/main.mo defines stable state to persist lesson/topic content keyed by (class/standard, subject, lesson, topic)",
+        "Content entries can store topic title and topic body text; the design supports PDF-derived topics (extracted text) being stored the same way",
+        "State survives canister upgrades (use stable vars / stable structures as appropriate for this codebase)"
+      ]
+    },
+    {
+      "id": "REQ-2",
+      "text": "Add backend APIs for school-book content retrieval and topic progression, including functions equivalent to: getLessonTopics(), getTopicContent(), and markTopicCompleted(), using deterministic keys that match frontend routing identifiers (e.g., bookId, lessonId).",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "recent-1"
+        ],
+        "quotes": [
+          "Implement Motoko functions like:\n  - getLessonTopics()\n  - getTopicContent()\n  - markTopicCompleted()",
+          "Example: Class 10 → History → Lesson 8\n- When user selects Lesson 8:\n  - Display Topic 1 content (from canister storage)"
+        ]
+      },
+      "acceptanceCriteria": [
+        "A query API returns the ordered list of topics for a given (bookId, lessonId) or equivalent key",
+        "A query API returns a single topic’s content by (bookId, lessonId, topicIndex or topicId)",
+        "A shared API marks a topic completed for the authenticated caller without affecting other users",
+        "Authorization is enforced consistently with the existing canister style (caller must be a permitted user for per-user progress mutations)"
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "text": "Add backend upload/update APIs to allow storing or replacing lesson topics in the canister for a given (bookId, lessonId), intended for PDF-derived extracted topics or pre-authored text. Restrict write access appropriately (e.g., admin-only) and keep read access available for the app’s content flow.",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "recent-1"
+        ],
+        "quotes": [
+          "Store lesson content (PDF or extracted text) inside canister",
+          "ONLY add backend + logic support for content storage"
+        ]
+      },
+      "acceptanceCriteria": [
+        "A shared API exists to upsert lesson topics (replace-all or add/update) for a lesson",
+        "Write API rejects unauthorized callers according to access rules",
+        "Read APIs still function for non-admin users as required for lesson reading"
+      ]
+    },
+    {
+      "id": "REQ-4",
+      "text": "Add a minimal frontend service/hook layer to fetch lesson topics and topic content from the canister and to mark topic completion, without changing existing UI structure, layout, styles, or component names.",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "recent-1"
+        ],
+        "quotes": [
+          "IMPORTANT: DO NOT CHANGE THE EXISTING UI, STYLES, LAYOUT, OR COMPONENT STRUCTURE.",
+          "You must ONLY add backend + logic support",
+          "Minimal frontend logic additions (API/service functions)"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Frontend introduces new non-UI modules (service functions and/or React Query hooks) that call the new backend APIs via the existing actor pattern",
+        "No changes are made to styling, Tailwind theme tokens, or shadcn/ui sources; no new UI libraries are introduced",
+        "Existing pages continue to render with the same markup structure; only data sources / handlers are wired to backend"
+      ]
+    },
+    {
+      "id": "REQ-5",
+      "text": "Update the school-book lesson/topic reading logic to prefer canister-backed lesson topics/content when available, while keeping the existing PDF upload flow for Lesson 8 and preserving the current UI/UX. For Lesson 8, after extracting topics from an uploaded PDF, persist the extracted topics to the canister (in addition to any existing local caching behavior if needed).",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "recent-1"
+        ],
+        "quotes": [
+          "CONTENT FLOW (NO UI CHANGE)",
+          "Store lesson content (PDF or extracted text) inside canister for now"
+        ]
+      },
+      "acceptanceCriteria": [
+        "When navigating to a lesson topic reader route, the app can load topics/content from the canister for that lesson when present",
+        "Lesson 8 PDF upload still works as it does today from the user’s perspective (no UI/layout changes)",
+        "After Lesson 8 PDF extraction completes, the extracted topics are persisted to the canister through the new backend upload API (subject to authorization rules)",
+        "If canister content is missing/unavailable, the existing placeholder content behavior remains functional as a fallback"
+      ]
+    },
+    {
+      "id": "REQ-6",
+      "text": "Implement the Ask AI hook as a stub (no AI/RAG), exposing a placeholder handler that accepts contextText and returns a deterministic placeholder response. Ensure the hook can be called both from an “Ask AI” button click and from selected-text context without introducing new UI elements.",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "recent-1"
+        ],
+        "quotes": [
+          "ASK AI HOOK (NO AI IMPLEMENTATION YET)",
+          "Pass selected text / topic context to a stub function:\n  - askAI(contextText)",
+          "DO NOT add RAG, embeddings, or external AI yet"
+        ]
+      },
+      "acceptanceCriteria": [
+        "backend/main.mo exposes an askAI(contextText) API that does not call external services and returns placeholder output",
+        "Frontend provides a minimal function/hook that invokes askAI(contextText) through the actor",
+        "No new chatbot UI is added; existing chatbot UI (if present elsewhere) can call the stub, otherwise the handler is available for future wiring"
+      ]
+    },
+    {
+      "id": "REQ-7",
+      "text": "Implement the copy + Ask AI extension logic: when the user selects text in the topic reader content area, preserve normal copy behavior and also programmatically capture the selected text and make it available to the Ask AI stub handler (without adding or changing UI components).",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "recent-1"
+        ],
+        "quotes": [
+          "COPY + ASK AI EXTENSION\n- When user selects text:\n  - Keep normal copy behavior\n  - ALSO trigger Ask AI option programmatically\n- Logic only, UI stays the same"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Text selection within the topic content area is detected via event listeners or a hook without altering JSX layout",
+        "Copy shortcuts and the browser’s default copy behavior continue to work normally",
+        "The selected text is captured and can be passed to the Ask AI stub handler programmatically (e.g., stored in state or dispatched to a handler)",
+        "No additional visible UI controls are introduced"
+      ]
+    }
+  ],
+  "constraints": [
+    "Do not change the existing UI, styles, layout, or component structure; no JSX layout refactors.",
+    "Do not rename existing components.",
+    "Do not modify files under frontend/src/components/ui (read-only shadcn components).",
+    "Do not edit immutable paths listed by the system (e.g., frontend/src/hooks/useActor.ts, frontend/src/hooks/useInternetIdentity.ts(x), frontend/src/main.tsx).",
+    "Do not implement RAG, embeddings, external AI calls, or any third-party LLM integration."
+  ],
+  "nonGoals": [
+    "Redesigning School Books pages or adding new navigation routes.",
+    "Implementing a full chatbot experience or any AI model integration beyond a stub.",
+    "Adding external databases or non-Motoko backend services.",
+    "Replacing the existing Lesson 8 PDF extraction algorithm (only add persistence/hooks)."
+  ],
+  "imageRequirements": {
+    "required": [],
+    "edits": []
+  },
+  "userProfileUpdate": {
+    "goalsToAdd": [],
+    "goalsToRemove": [],
+    "preferencesToAdd": [],
+    "preferencesToRemove": [],
+    "miscToAdd": [],
+    "miscToRemove": [],
+    "fieldsToSet": {},
+    "fieldsToDelete": []
+  }
+}
